@@ -174,6 +174,18 @@
             <input type="email" id="book-faculty-ref" class="form-control" placeholder="faculty@kletech.ac.in">
             <div class="form-hint">Required for student project rooms and guided research labs.</div>
           </div>
+
+          <!-- Priority: only shown in request flow -->
+          <div id="priority-group" class="form-group hidden">
+            <label class="form-label" for="book-priority">Request Priority</label>
+            <select id="book-priority" class="form-control">
+              <option value="1">1 — Normal (general use)</option>
+              <option value="2">2 — Academic (exam / lecture / seminar)</option>
+              <option value="3">3 — Emergency (urgent / institute-mandated)</option>
+              <option value="4" style="color:#7c3aed;font-weight:700;">4 — Placement (drive / company visit / interview) ★ HIGHEST</option>
+            </select>
+            <div class="form-hint">Placement requests get the <strong>highest priority</strong> and appear first in the reviewer's queue. Select <strong>Placement</strong> for all placement-related activities.</div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" onclick="closeModal()">Dismiss</button>
@@ -388,6 +400,15 @@
         refGroup.classList.add('hidden');
       }
 
+      // Show priority selector only for request flow
+      const priorityGroup = document.getElementById('priority-group');
+      if (requestMode) {
+        priorityGroup.classList.remove('hidden');
+        document.getElementById('book-priority').value = '1'; // reset to Normal
+      } else {
+        priorityGroup.classList.add('hidden');
+      }
+
       document.getElementById('action-modal').classList.remove('hidden');
     }
 
@@ -418,6 +439,11 @@
       const refInput = document.getElementById('book-faculty-ref');
       if (!refInput.parentElement.classList.contains('hidden') && refInput.value.trim()) {
         payload.faculty_ref_email = refInput.value.trim();
+      }
+
+      // Include priority only for the request flow
+      if (isRequestFlow) {
+        payload.priority = parseInt(document.getElementById('book-priority').value) || 1;
       }
 
       const endpoint = isRequestFlow ? '/requests/' : '/bookings/';

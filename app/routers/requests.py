@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.db import get_db
 from app.models import (
     User, Resource, BookingRequest, Booking, HodBuilding,
-    CAMPUS_RESOURCE_TYPES,
+    CAMPUS_RESOURCE_TYPES, REQUEST_PRIORITY_LABELS, VALID_PRIORITIES,
 )
 from app.auth import get_current_user
 from app.policy import check_request_policy, hod_manages_resource
@@ -44,6 +44,8 @@ class RequestCreate(BaseModel):
     start: str        # HH:MM
     end: str          # HH:MM
     purpose: str
+    # priority: 1=Normal (default), 2=Academic, 3=Emergency, 4=Placement (HIGHEST)
+    priority: int = 1
 
 
 class RequestOut(BaseModel):
@@ -55,6 +57,8 @@ class RequestOut(BaseModel):
     date: str
     purpose: str
     status: str
+    priority: int
+    priority_label: str
     reviewed_by: int | None
     review_note: str | None
     reviewed_at: str | None
@@ -80,6 +84,7 @@ def _request_to_out(req: BookingRequest, resource: Optional[Resource] = None) ->
     during = req.during
     start_dt = during.lower if during else None
     end_dt   = during.upper if during else None
+    priority = getattr(req, "priority", 1) or 1
     return {
         "id": req.id,
         "resource_id": req.resource_id,
@@ -89,6 +94,8 @@ def _request_to_out(req: BookingRequest, resource: Optional[Resource] = None) ->
         "date":  start_dt.strftime("%Y-%m-%d") if start_dt else "",
         "purpose": req.purpose,
         "status": req.status,
+        "priority": priority,
+        "priority_label": REQUEST_PRIORITY_LABELS.get(priority, "Normal"),
         "reviewed_by": req.reviewed_by,
         "review_note": req.review_note,
         "reviewed_at": req.reviewed_at.isoformat() if req.reviewed_at else None,
@@ -141,6 +148,14 @@ def create_request(
                    "Use POST /bookings/ for direct bookings."
         )
 
+    # Validate priority
+    if body.priority not in VALID_PRIORITIES:
+        raise HTTPException(
+            400,
+            detail=f"Invalid priority '{body.priority}'. "
+                   "Use 1=Normal, 2=Academic, 3=Emergency, 4=Placement."
+        )
+
     # Parse
     try:
         booking_date = date.fromisoformat(body.date)
@@ -189,6 +204,7 @@ def create_request(
         during=ts_range,
         purpose=body.purpose.strip(),
         status="pending",
+        priority=body.priority,
     )
     db.add(req)
     db.commit()
@@ -198,7 +214,7 @@ def create_request(
         action="booking_request", entity="booking_request", outcome="success",
         actor_id=user.id, entity_id=req.id,
         detail={"resource_id": body.resource_id, "date": body.date,
-                "start": body.start, "end": body.end},
+                "start": body.start, "end": body.end, "priority": body.priority},
         db=db,
     )
     return _request_to_out(req, resource)
@@ -288,7 +304,7 @@ def list_pending_requests(
 
     offset = (page - 1) * page_size
     rows = db.execute(
-        query.order_by(BookingRequest.created_at.asc())
+        query.order_by(BookingRequest.priority.desc(), BookingRequest.created_at.asc())
         .offset(offset).limit(page_size)
     ).all()
 

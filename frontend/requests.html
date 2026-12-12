@@ -52,6 +52,7 @@
                 <th>Building &amp; Type</th>
                 <th>Requested Window</th>
                 <th>Purpose / Description</th>
+                <th>Priority</th>
                 <th>Status</th>
                 <th>Reviewer Feedback</th>
                 <th style="text-align: right;">Action</th>
@@ -120,6 +121,7 @@
               <div class="td-muted">${r.start} &ndash; ${r.end}</div>
             </td>
             <td>${r.purpose}</td>
+            <td>${priorityBadge(r.priority, r.priority_label)}</td>
             <td>${statusBadge(r.status)}</td>
             <td>
               ${r.review_note ? `<div>${r.review_note}</div><div class="td-muted">Reviewed by User #${r.reviewed_by}</div>` : '&mdash;'}

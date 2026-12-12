@@ -169,6 +169,18 @@ function statusBadge(status) {
 function typeBadge(type) {
   return `<span class="badge-type">${type.replace(/_/g,' ')}</span>`;
 }
+function priorityBadge(priority, label) {
+  const p = priority || 1;
+  const l = label || ['','Normal','Academic','Emergency','Placement'][p] || 'Normal';
+  const colors = {
+    1: 'background:#f1f5f9;color:#475569;',                   // Normal — slate
+    2: 'background:#dcfce7;color:#166534;',                   // Academic — green
+    3: 'background:#fee2e2;color:#991b1b;',                   // Emergency — red
+    4: 'background:#f5f3ff;color:#5b21b6;font-weight:700;border:1.5px solid #8b5cf6;', // Placement — purple bold ★
+  };
+  const star = p === 4 ? ' ★' : '';
+  return `<span class="badge" style="${colors[p] || colors[1]}border-radius:4px;padding:2px 8px;font-size:0.78rem;">${l}${star}</span>`;
+}
 
 // ── Mobile sidebar toggle ──────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {

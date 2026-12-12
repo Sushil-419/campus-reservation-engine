@@ -45,6 +45,7 @@
                 <th>Requester</th>
                 <th>Requested Window</th>
                 <th>Academic Purpose</th>
+                <th>Priority</th>
                 <th>Status</th>
                 <th style="text-align: right;">Review Action</th>
               </tr>
@@ -106,12 +107,12 @@
     async function loadPending(targetPage = 1) {
       page = targetPage;
       const tbody = document.getElementById('pending-tbody');
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 2.5rem;"><div class="spinner"></div><div class="mt-2">Loading pending review items...</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding: 2.5rem;"><div class="spinner"></div><div class="mt-2">Loading pending review items...</div></td></tr>';
 
       try {
         const data = await api(`/requests/pending?page=${page}&page_size=${pageSize}`);
         if (!data || !data.items || data.items.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 3rem;">Your approval inbox is clear. No pending requests require action.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding: 3rem;">Your approval inbox is clear. No pending requests require action.</td></tr>';
           document.getElementById('pagination-bar').style.display = 'none';
           return;
         }
@@ -119,6 +120,12 @@
         tbody.innerHTML = '';
         data.items.forEach(r => {
           const tr = document.createElement('tr');
+          // Visually highlight high-priority rows
+          const p = r.priority || 1;
+          if (p === 4) tr.style.background = '#f5f3ff';        // Placement — purple tint (HIGHEST)
+          else if (p === 3) tr.style.background = '#fff1f2';   // Emergency — red tint
+          else if (p === 2) tr.style.background = '#f0fdf4';   // Academic — green tint
+
           tr.innerHTML = `
             <td>#${r.id}</td>
             <td class="td-primary">${r.resource_name || 'Room ' + r.resource_id}</td>
@@ -135,6 +142,7 @@
               <div class="td-muted">${r.start} &ndash; ${r.end}</div>
             </td>
             <td>${r.purpose}</td>
+            <td>${priorityBadge(r.priority, r.priority_label)}</td>
             <td>${statusBadge(r.status)}</td>
             <td style="text-align: right;">
               <button class="btn btn-primary btn-sm" onclick="openReviewModal(${r.id}, '${r.resource_name || 'Room'}', '${r.date}', '${r.start}-${r.end}')">Review</button>
@@ -149,7 +157,7 @@
         document.getElementById('btn-prev').disabled = data.page <= 1;
         document.getElementById('btn-next').disabled = data.page >= totalPages;
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger" style="padding: 2.5rem;">${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger" style="padding: 2.5rem;">${err.message}</td></tr>`;
       }
     }
 

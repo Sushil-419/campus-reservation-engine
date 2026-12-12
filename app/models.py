@@ -42,6 +42,18 @@ CR_REQUESTABLE_TYPES = {"classroom", "lab"}
 # Roles that can directly book without a request
 DIRECT_BOOK_ROLES = {"super_admin", "admin", "hod", "faculty", "lab_instructor"}
 
+# Request priority levels: int value → human label
+# Higher number = higher urgency; shown first in the review queue.
+# Placement is the HIGHEST priority — classrooms/labs needed for placement
+# drives, company visits, or interviews are allocated before anything else.
+REQUEST_PRIORITY_LABELS = {
+    1: "Normal",
+    2: "Academic",
+    3: "Emergency",
+    4: "Placement",
+}
+VALID_PRIORITIES = set(REQUEST_PRIORITY_LABELS.keys())   # {1, 2, 3, 4}
+
 
 class DemoNaive(Base):
     __tablename__ = "demo_naive"
@@ -175,6 +187,12 @@ class Booking(Base):
 class BookingRequest(Base):
     """Pending resource requests from CR, club_president, or cross-dept faculty.
     On approval a real Booking is created and booking_id is set.
+
+    Priority levels (higher = more urgent, bubbles to top of review queue):
+      1 = Normal    – general / ad-hoc use
+      2 = Academic  – scheduled exams, seminars, lectures
+      3 = Emergency – urgent / institute-mandated events
+      4 = Placement – placement drives, company visits, mock interviews (HIGHEST)
     """
     __tablename__ = "booking_requests"
     id           = Column(Integer, primary_key=True)
@@ -184,6 +202,8 @@ class BookingRequest(Base):
     purpose      = Column(String, nullable=False)
     status       = Column(String, nullable=False, default="pending")
     # status: pending, approved, rejected
+    # priority: 1=Normal, 2=Academic, 3=Placement, 4=Emergency
+    priority     = Column(Integer, nullable=False, default=1)
     reviewed_by  = Column(Integer, ForeignKey("users.id"), nullable=True)
     review_note  = Column(String, nullable=True)
     reviewed_at  = Column(DateTime, nullable=True)
